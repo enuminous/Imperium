@@ -37,7 +37,7 @@ node scripts/run.js --benchmark
 lean Imperium.lean
 ```
 
-Node 22 is the CI target; Lean v4.19.0 is pinned, with no Mathlib dependency. The JavaScript test functions were executed in the authoring environment; the Node snapshot check and Lean kernel build are pending until the GitHub workflow runs. The sample results in [results/illustrative.json](results/illustrative.json) are deterministic synthetic outputs, not independent confirmation or a preregistered empirical benchmark.
+Node 22 is the CI target; Lean v4.19.0 is pinned, with no Mathlib dependency. The [initial verification run](https://github.com/enuminous/Imperium/actions/runs/46476914268) succeeded on the [pinned implementation](https://github.com/enuminous/Imperium/tree/92f6df6232b7833d41b72e8984900ac3de2f4003): 20 JavaScript checks, byte-identical benchmark regeneration and seven Lean theorem axiom checks. See [verification and results](results/REPORT.md). The sample results in [results/illustrative.json](results/illustrative.json) are deterministic synthetic outputs, not independent confirmation or a preregistered empirical benchmark.
 
 ## Research layers
 
@@ -46,7 +46,7 @@ Node 22 is the CI target; Lean v4.19.0 is pinned, with no Mathlib dependency. Th
 - [Protocol](research/PROTOCOL.md): prospective independent evaluation and release gates.
 - [Claims ledger](research/CLAIMS.md): what is established, what is merely constructed, and what remains unknown.
 - [Literary program](essays/IMPERIAL_ARCHIVES.md): the Ixian allegory as a sequence of research questions.
-- [Source code](src/imperium.js), [tests](tests/test.js), [Lean kernel](Imperium.lean), [workflow](.github/workflows/verify.yml).
+- [Executed benchmark and verification receipt](results/REPORT.md), [source code](src/imperium.js), [tests](tests/test.js), [Lean kernel](Imperium.lean), [workflow](.github/workflows/verify.yml).
 
 ## Connections and attribution
 
