@@ -1,0 +1,52 @@
+name: Imperium bounded verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deterministic-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/imperium.js
+      - run: node tests/test.js
+      - run: node scripts/run.js --benchmark > /tmp/imperium-benchmark.json
+      - run: diff -u results/illustrative.json /tmp/imperium-benchmark.json
+  lean-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check exact kernel and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lean -DwarningAsError=true Imperium.lean | tee kernel.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("kernel.log").read_text()
+          allowed={"propext","Classical.choice","Quot.sound"}
+          entries=re.findall(r"'Imperium\.([^']+)' depends on axioms: \[([^\]]*)\]",s)
+          empty=re.findall(r"'Imperium\.([^']+)' does not depend on any axioms",s)
+          assert len(set(empty)|{n for n,_ in entries})==7,s
+          for n,d in entries:
+              assert set(x.strip() for x in d.split(",") if x.strip())<=allowed,(n,d)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imperium-lean-kernel
+          path: kernel.log

@@ -1,0 +1,25 @@
+{
+  "status": "JavaScript checks executed in authoring isolate; not independent CI",
+  "passed": 19,
+  "names": [
+    "deterministic replay",
+    "trace is behaviorally inert in matched frozen pair",
+    "opaque does not claim trace",
+    "trace policy records internally consistent basis",
+    "all traced arms have valid records",
+    "authorization invariant all scenarios",
+    "review without authority cannot reverse",
+    "zero review equals adaptive arm",
+    "no feedback equals frozen traced arm",
+    "feedback strictly past",
+    "evaluator truth cannot change decisions with same evidence",
+    "same trace may be wrong",
+    "captured reviewer can harm",
+    "tampered score rejected",
+    "tampered order rejected",
+    "unauthorized reviewer override rejected",
+    "metric denominators consistent",
+    "invalid configuration rejected",
+    "review gate truth table"
+  ]
+}

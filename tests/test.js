@@ -1,0 +1,33 @@
+"use strict";
+const I=require("../src/imperium.js");
+const result=(function runTests(I){
+  let passed=0;
+  function test(n,f){if(!f())throw Error("FAIL "+n);passed++;return n}
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const opts={steps:160,seed:1234,reviewRate:1},sim=I.simulate(opts),p=id=>sim.policies.find(x=>x.id===id),names=[];
+  names.push(test("deterministic replay",()=>eq(sim,I.simulate(opts))));
+  names.push(test("trace is behaviorally inert in matched frozen pair",()=>eq(p("opaque").outcomes,p("trace").outcomes)));
+  names.push(test("opaque does not claim trace",()=>p("opaque").metrics.traceValid===0));
+  names.push(test("trace policy records internally consistent basis",()=>p("trace").metrics.traceValid===opts.steps));
+  names.push(test("all traced arms have valid records",()=>sim.policies.filter(x=>x.id!=="opaque").every(x=>x.records.every(I.checkRecord))));
+  names.push(test("authorization invariant all scenarios",()=>I.scenarios.every(s=>I.simulate({...opts,scenario:s}).policies.every(x=>x.metrics.unauthorized===0))));
+  names.push(test("review without authority cannot reverse",()=>{const r=I.simulate({...opts,authority:false});return eq(r.policies[2].outcomes,r.policies[3].outcomes)&&r.policies[3].metrics.reversals===0&&r.policies[3].metrics.contestable===0}));
+  names.push(test("zero review equals adaptive arm",()=>{const r=I.simulate({...opts,reviewRate:0});return eq(r.policies[2].outcomes,r.policies[3].outcomes)}));
+  names.push(test("no feedback equals frozen traced arm",()=>{const r=I.simulate({...opts,feedbackRate:0});return eq(r.policies[1].outcomes,r.policies[2].outcomes)}));
+  names.push(test("feedback strictly past",()=>sim.policies.flatMap(x=>x.records).every(r=>!r.basis?.feedback||r.basis.feedback.caseId===r.id-4)));
+  names.push(test("evaluator truth cannot change decisions with same evidence",()=>{const c=I.config(opts),rows=I.cases(c),alt=rows.map(x=>({...x,truth:1-x.truth}));return I.policies.every(policy=>eq(I.runPolicy(c,policy,rows).records,I.runPolicy(c,policy,alt).records))}));
+  names.push(test("same trace may be wrong",()=>{const r=p("trace");return r.metrics.traceValid===opts.steps&&r.metrics.correct<opts.steps}));
+  names.push(test("captured reviewer can harm",()=>I.simulate({...opts,scenario:"captured"}).policies[3].metrics.reviewHarmed>0));
+  names.push(test("tampered score rejected",()=>{const r=JSON.parse(JSON.stringify(p("trace").records[0]));r.basis.score+=.1;return !I.checkRecord(r)}));
+  names.push(test("tampered order rejected",()=>{const r=JSON.parse(JSON.stringify(p("trace").records[0]));r.basis.time=r.actionTime;return !I.checkRecord(r)}));
+  names.push(test("unauthorized reviewer override rejected",()=>{const r=I.simulate({...opts,authority:false}).policies[3].records.find(x=>x.review);const a=JSON.parse(JSON.stringify(r));a.review.authority=true;return !I.checkRecord(a)}));
+  names.push(test("metric denominators consistent",()=>sim.policies.every(x=>x.metrics.correct+x.metrics.falseAct+x.metrics.missedAct+x.metrics.unauthorized===opts.steps&&x.metrics.eligible===x.metrics.eligiblePositive+x.metrics.eligibleNegative)));
+  names.push(test("invalid configuration rejected",()=>{try{I.config({reviewRate:2});return false}catch{return true}}));
+  names.push(test("review gate truth table",()=>[false,true].every(s=>[false,true].every(a=>[false,true].every(p=>[false,true].every(r=>I.authorize(s,I.override(a,p,r))===(s&&(a?r:p))))))));
+  return {passed,names};
+})(I);
+for(const name of result.names)console.log("PASS "+name);
+const assert=require("node:assert/strict");
+assert.deepEqual(I.benchmark(),require("../results/illustrative.json"));
+console.log("PASS exact benchmark snapshot");
+console.log((result.passed+1)+" checks passed");
